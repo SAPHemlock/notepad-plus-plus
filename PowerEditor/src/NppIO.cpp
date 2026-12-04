@@ -1181,6 +1181,8 @@ bool Notepad_plus::fileClose(BufferID id, int curView)
 		doDeleteBackup = false;
 
 	doClose(bufferID, viewToClose, doDeleteBackup);
+	// Session changed, save it (crash recovery, #18183)
+	saveCurrentSession();
 	return true;
 }
 
@@ -1480,6 +1482,10 @@ bool Notepad_plus::fileCloseAllGiven(const std::vector<BufferViewInfo>& fileInfo
 	{
 		doClose(i._bufID, i._iView, isSnapshotMode);
 	}
+
+	// Session changed, save it (crash recovery, #18183)
+	if (!buffersToClose.empty())
+		saveCurrentSession();
 
 	return true;
 }
@@ -2074,6 +2080,12 @@ bool Notepad_plus::fileSaveAs(BufferID bufferID, bool isSaveCopy)
 				}
 			}
 
+			if (res && !isSaveCopy)
+			{
+				// Session changed (e.g. untitled -> named), save it (crash recovery, #18183)
+				saveCurrentSession();
+			}
+
 			return res;
 		}
 		else		//cannot save, other view has buffer already open, activate it
@@ -2409,6 +2421,8 @@ void Notepad_plus::fileOpen()
 	if (lastOpened != BUFFER_INVALID)
 	{
 		switchToFile(lastOpened);
+		// Session changed, save it (crash recovery, #18183)
+		saveCurrentSession();
 	}
 }
 
@@ -2420,6 +2434,8 @@ void Notepad_plus::fileNew()
 	{
 		loadBufferIntoView(newBufID, currentView(), true); // true, because we want multiple new files if possible
 		switchToFile(newBufID);
+		// Session changed, save it (crash recovery, #18183)
+		saveCurrentSession();
 	}
 }
 

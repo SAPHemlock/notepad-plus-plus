@@ -472,10 +472,12 @@ void Notepad_plus_Window::init(HINSTANCE hInst, HWND parent, const wchar_t *cmdL
 	}
 
 	bool isSnapshotMode = nppGUI.isSnapshotMode();
-	if (isSnapshotMode)
+	const bool rememberSession = nppGUI._rememberLastSession && !nppGUI._isCmdlineNosessionActivated;
+	if (isSnapshotMode || rememberSession)
 	{
-		_notepad_plus_plus_core.checkModifiedDocument(false);
-		// Launch backup task
+		if (isSnapshotMode)
+			_notepad_plus_plus_core.checkModifiedDocument(false);
+		// Launch backup task (periodic backup and/or periodic session save)
 		_notepad_plus_plus_core.launchDocumentBackupTask();
 	}
 

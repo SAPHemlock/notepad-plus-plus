@@ -8964,18 +8964,25 @@ DWORD WINAPI Notepad_plus::backupDocument(void * /*param*/)
 {
 	NppGUI& nppGUI = (NppParameters::getInstance()).getNppGUI();
 
-	while (!g_bNppExitFlag.load() && nppGUI.isSnapshotMode())
+	// Periodic session save: keep the session file up-to-date so that the open
+	// documents are restored after a crash or unexpected exit (#18183)
+	while (!g_bNppExitFlag.load()
+		&& (nppGUI.isSnapshotMode() || (nppGUI._rememberLastSession && !nppGUI._isCmdlineNosessionActivated)))
 	{
-		size_t timer = nppGUI._snapshotBackupTiming;
+		size_t timer = nppGUI.isSnapshotMode() ? nppGUI._snapshotBackupTiming : 10000; // 10s session save interval
 		if (timer < 1000)
 			timer = 1000;
 
 		::Sleep(DWORD(timer));
 
-		if (g_bNppExitFlag.load() || !nppGUI.isSnapshotMode())
+		if (g_bNppExitFlag.load()
+			|| (!nppGUI.isSnapshotMode() && !(nppGUI._rememberLastSession && !nppGUI._isCmdlineNosessionActivated)))
 			break;
 
-		::SendMessage(Notepad_plus_Window::gNppHWND, NPPM_INTERNAL_SAVEBACKUP, 0, 0);
+		if (nppGUI.isSnapshotMode())
+			::SendMessage(Notepad_plus_Window::gNppHWND, NPPM_INTERNAL_SAVEBACKUP, 0, 0);
+		if (nppGUI._rememberLastSession && !nppGUI._isCmdlineNosessionActivated)
+			::SendMessage(Notepad_plus_Window::gNppHWND, NPPM_INTERNAL_SAVECURRENTSESSION, 0, 0);
 	}
 
 	return ERROR_SUCCESS;
