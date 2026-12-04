@@ -2025,7 +2025,13 @@ int FileManager::detectCodepage(char* buf, size_t len)
 	uchardet_handle_data(ud, buf, len);
 	uchardet_data_end(ud);
 	const char* cs = uchardet_get_charset(ud);
-	if (_stricmp(cs, "TIS-620") != 0) // TIS-620 detection is disabled here because uchardet detects usually wrongly UTF-8 as TIS-620
+	// On Windows, a detected Macintosh single-byte charset must not override the
+	// native Windows ANSI code page. uchardet can report "x-mac-cyrillic" for text
+	// that is actually Windows-1251 (ANSI) Cyrillic, producing mojibake. Prefer the
+	// Windows encoding in that case. See issue #18316.
+	if (cs && _stricmp(cs, "x-mac-cyrillic") == 0)
+		cs = "windows-1251";
+	if (cs && _stricmp(cs, "TIS-620") != 0) // TIS-620 detection is disabled here because uchardet detects usually wrongly UTF-8 as TIS-620
 		codepage = EncodingMapper::getInstance().getEncodingFromString(cs);
 	uchardet_delete(ud);
 	return codepage;
