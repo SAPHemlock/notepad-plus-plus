@@ -4319,6 +4319,11 @@ void Notepad_plus::command(int id)
 					switchToFile(lastOpened);
 				}
 			}
+			else if (id >= IDM_RECENTFILE_PIN_BASE && id < (IDM_RECENTFILE_PIN_BASE + _lastRecentFileList.getMaxNbLRF()))
+			{
+				// Pin/Unpin a recent file (from the context menu on the recent file menu items)
+				_lastRecentFileList.togglePin(id - IDM_RECENTFILE_PIN_BASE);
+			}
 			else if ((id > IDM_LANG_USER) && (id < IDM_LANG_USER_LIMIT))
 			{
 				wchar_t langName[menuItemStrLenMax];

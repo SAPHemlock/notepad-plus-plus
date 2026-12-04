@@ -2216,6 +2216,56 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 
 		case WM_CONTEXTMENU:
 		{
+			// Right-click on a menu item (wParam == 0): pin/unpin a recent file
+			if (wParam == 0)
+			{
+				POINT pScreen{};
+				pScreen.x = GET_X_LPARAM(lParam);
+				pScreen.y = GET_Y_LPARAM(lParam);
+				POINT pClient = pScreen;
+				::ScreenToClient(hwnd, &pClient);
+
+				HMENU hFileMenu = _lastRecentFileList.isSubMenuMode() ?
+					_lastRecentFileList.getMenuHandle() : ::GetSubMenu(_mainMenuHandle, MENUINDEX_FILE);
+				if (hFileMenu)
+				{
+					const int nbItems = ::GetMenuItemCount(hFileMenu);
+					for (int i = 0; i < nbItems; ++i)
+					{
+						const int id = (int)::GetMenuItemID(hFileMenu, i);
+						if (id <= IDM_FILEMENU_LASTONE || id >= (IDM_FILEMENU_LASTONE + _lastRecentFileList.getMaxNbLRF() + 1))
+							continue;	//not a recent file menu item
+
+						RECT rect{};
+						if (!::GetMenuItemRect(hwnd, hFileMenu, (UINT)i, &rect))
+							continue;
+						if (!::PtInRect(&rect, pClient))
+							continue;
+
+						//Found a recent file menu item under the cursor
+						const int itemIndex = _lastRecentFileList.findIndexById(id);
+						if (itemIndex == -1)
+							continue;
+
+						const bool isPinned = _lastRecentFileList.isPinned(_lastRecentFileList.getIndex(itemIndex).c_str());
+						const std::wstring pinText = _nativeLangSpeaker.getNativeLangMenuString(IDM_RECENTFILE_PIN_BASE, L"Pin to Recent Files");
+						const std::wstring unpinText = _nativeLangSpeaker.getNativeLangMenuString(IDM_RECENTFILE_PIN_BASE + 1, L"Unpin from Recent Files");
+
+						HMENU hPinMenu = ::CreatePopupMenu();
+						::AppendMenu(hPinMenu, MF_STRING, (UINT_PTR)(IDM_RECENTFILE_PIN_BASE + itemIndex),
+							isPinned ? unpinText.c_str() : pinText.c_str());
+
+						const int cmd = ::TrackPopupMenu(hPinMenu, TPM_RETURNCMD, pScreen.x, pScreen.y, 0, hwnd, NULL);
+						::DestroyMenu(hPinMenu);
+						if (cmd != -1)
+						{
+							command(cmd);
+						}
+						return TRUE;
+					}
+				}
+			}
+
 			if (nppParam._isTaskListRBUTTONUP_Active)
 			{
 				nppParam._isTaskListRBUTTONUP_Active = false;

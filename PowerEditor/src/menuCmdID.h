@@ -54,6 +54,12 @@
 // To be updated if new menu item(s) is (are) added in menu "File"
     #define    IDM_FILEMENU_LASTONE             IDM_FILE_OPEN_POWERSHELL
 
+// Pin/Unpin commands for recent files (context menu on recent file menu items):
+// IDM_RECENTFILE_PIN_BASE + index, where index is 0..NB_MAX_LRF_FILE-1
+// (NB_MAX_LRF_FILE = 30, so the range starts right after the recent file IDs)
+// IDM_RECENTFILE_PIN_BASE and +1 are also used as translation lookup IDs
+    #define    IDM_RECENTFILE_PIN_BASE            (IDM_FILEMENU_LASTONE + 31)
+
 // 0 based position of command "Exit" including the bars in the file menu
 // and without counting "Recent files history" items
 

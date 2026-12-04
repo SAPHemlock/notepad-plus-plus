@@ -689,6 +689,12 @@ LRESULT Notepad_plus::init(HWND hwnd)
 		}
 	}
 
+	// Mark the pinned recent files (persisted in config.xml)
+	for (const auto& pinnedFile : nppParam.getPinnedRecentFiles())
+	{
+		_lastRecentFileList.setPinned(pinnedFile.c_str(), true);
+	}
+
 	//Plugin menu
 	_pluginsAdminDlg.setPluginsManager(&_pluginsManager);
 	_pluginsManager.initMenu(_mainMenuHandle, enablePluginAdmin);

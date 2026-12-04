@@ -148,11 +148,23 @@ void LastRecentFileList::updateMenu()
 	{
 		::RemoveMenu(_hMenu, _lrfl.at(i)._id, MF_BYCOMMAND);
 	}
-	//Then readd them, so everything stays in sync
-	for (int j = 0; j < _size; ++j)
+	//Then readd them, so everything stays in sync.
+	// Pinned items are shown first (with a pin marker), then the rest
+	int displayPos = 0;
+	for (int pass = 0; pass < 2; ++pass)
 	{
-		wstring strBuffer(BuildMenuFileName(nppParam.getRecentFileCustomLength(), j, _lrfl.at(j)._name));
-		::InsertMenu(_hMenu, _posBase + j, MF_BYPOSITION, _lrfl.at(j)._id, strBuffer.c_str());
+		for (int j = 0; j < _size; ++j)
+		{
+			const bool showThisItem = (pass == 0) ? _lrfl.at(j)._pinned : !_lrfl.at(j)._pinned;
+			if (!showThisItem)
+				continue;
+
+			wstring strBuffer(BuildMenuFileName(nppParam.getRecentFileCustomLength(), displayPos, _lrfl.at(j)._name));
+			if (_lrfl.at(j)._pinned)
+				strBuffer = L"\U0001F4CC " + strBuffer;	// pin marker
+			::InsertMenu(_hMenu, _posBase + displayPos, MF_BYPOSITION, _lrfl.at(j)._id, strBuffer.c_str());
+			++displayPos;
+		}
 	}
 	
 }
@@ -162,19 +174,31 @@ void LastRecentFileList::add(const wchar_t *fn)
 	if (_userMax == 0 || _locked)
 		return;
 
-	RecentItem itemToAdd(fn);
-
 	int index = find(fn);
 	if (index != -1)
 	{
-		//already in list, bump upwards
-		remove(index);
+		//already in list
+		if (_lrfl.at(index)._pinned)
+			return;	//pinned items are not bumped
+
+		//bump upwards (keep the same ID)
+		RecentItem item = _lrfl.at(index);
+		_lrfl.erase(_lrfl.begin() + index);
+		_lrfl.push_front(item);
+		updateMenu();
+		return;
 	}
 
+	//not in list: add at the front
+	RecentItem itemToAdd(fn);
 	if (_size == _userMax)
 	{
-		itemToAdd._id = _lrfl.back()._id;
-		_lrfl.pop_back();	//remove oldest
+		//remove the oldest non-pinned item
+		int toRemove = findLastNonPinned();
+		if (toRemove == -1)
+			return;	//all items are pinned, nothing to remove
+		itemToAdd._id = _lrfl.at(toRemove)._id;
+		_lrfl.erase(_lrfl.begin() + toRemove);
 	}
 	else
 	{
@@ -214,11 +238,13 @@ void LastRecentFileList::clear()
 
 	for (int i = (_size-1); i >= 0; i--) 
 	{
+		if (_lrfl.at(i)._pinned)
+			continue;	//pinned items are not removed
 		::RemoveMenu(_hMenu, _lrfl.at(i)._id, MF_BYCOMMAND);
 		setAvailable(_lrfl.at(i)._id);
 		_lrfl.erase(_lrfl.begin() + i);
 	}
-	_size = 0;
+	_size = (int)_lrfl.size();
 	updateMenu();
 }
 
@@ -248,19 +274,21 @@ void LastRecentFileList::setUserMaxNbLRF(int size)
 {
 	_userMax = size;
 	if (_size > _userMax) 
-	{	//start popping items
+	{	//start popping items (pinned items are not removed)
 		int toPop = _size-_userMax;
 		while (toPop > 0) 
 		{
-			::RemoveMenu(_hMenu, _lrfl.back()._id, MF_BYCOMMAND);
-			setAvailable(_lrfl.back()._id);
-			_lrfl.pop_back();
+			int toRemove = findLastNonPinned();
+			if (toRemove == -1)
+				break;	//all remaining items are pinned
+			::RemoveMenu(_hMenu, _lrfl.at(toRemove)._id, MF_BYCOMMAND);
+			setAvailable(_lrfl.at(toRemove)._id);
+			_lrfl.erase(_lrfl.begin() + toRemove);
+			--_size;
 			toPop--;
-			_size--;
 		}
 
 		updateMenu();
-		_size = _userMax;
 	}
 }
 
@@ -275,11 +303,67 @@ void LastRecentFileList::saveLRFL()
 		{
 			nppParams.writeHistory(_lrfl.at(i)._name.c_str());
 		}
+		nppParams.savePinnedRecentFiles(getPinnedFiles());
 	}
 }
 
+std::vector<std::wstring> LastRecentFileList::getPinnedFiles() const
+{
+	std::vector<std::wstring> pinnedFiles;
+	for (int i = 0; i < _size; ++i)
+	{
+		if (_lrfl.at(i)._pinned)
+			pinnedFiles.push_back(_lrfl.at(i)._name);
+	}
+	return pinnedFiles;
+}
 
-int LastRecentFileList::find(const wchar_t *fn)
+void LastRecentFileList::togglePin(size_t index)
+{
+	if (index >= _lrfl.size())
+		return;
+	_lrfl.at(index)._pinned = !_lrfl.at(index)._pinned;
+	updateMenu();
+}
+
+void LastRecentFileList::setPinned(const wchar_t *fn, bool pinned)
+{
+	int index = find(fn);
+	if (index != -1)
+	{
+		_lrfl.at(index)._pinned = pinned;
+		updateMenu();
+	}
+}
+
+bool LastRecentFileList::isPinned(const wchar_t *fn) const
+{
+	int index = find(fn);
+	return (index != -1) && _lrfl.at(index)._pinned;
+}
+
+int LastRecentFileList::findIndexById(int id) const
+{
+	for (int i = 0; i < _size; ++i)
+	{
+		if (_lrfl.at(i)._id == id)
+			return i;
+	}
+	return -1;
+}
+
+int LastRecentFileList::findLastNonPinned() const
+{
+	for (int i = (_size-1); i >= 0; --i)
+	{
+		if (!_lrfl.at(i)._pinned)
+			return i;
+	}
+	return -1;
+}
+
+
+int LastRecentFileList::find(const wchar_t *fn) const
 {
 	for (int i = 0; i < _size; ++i)
 	{

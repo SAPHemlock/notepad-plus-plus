@@ -3783,6 +3783,17 @@ void NppParameters::feedFileListParameters(const NppXml::Element& element)
 			++_nbRecentFile;
 		}
 	}
+
+	// pinned recent files
+	_pinnedRecentFiles.clear();
+	for (NppXml::Element childNode = NppXml::firstChildElement(historyRoot, "PinnedFile");
+		childNode;
+		childNode = NppXml::nextSiblingElement(childNode, "PinnedFile"))
+	{
+		const std::wstring filePath = string2wstring(NppXml::attribute(childNode, "filename", ""));
+		if (!filePath.empty())
+			_pinnedRecentFiles.push_back(filePath);
+	}
 }
 
 void NppParameters::feedFileBrowserParameters(const NppXml::Element& element)
@@ -5748,6 +5759,38 @@ bool NppParameters::writeHistory(const wchar_t* fullpath)
 
 	NppXml::Element recentFileNode = NppXml::createChildElement(historyNode, "File");
 	NppXml::setAttribute(recentFileNode, "filename", wstring2string(fullpath));
+
+	return true;
+}
+
+bool NppParameters::savePinnedRecentFiles(const std::vector<std::wstring>& pinnedFiles)
+{
+	NppXml::Element nppRoot = NppXml::firstChildElement(_xmlUserDoc._doc, "NotepadPlus");
+	if (!nppRoot)
+	{
+		nppRoot = NppXml::createChildElement(_xmlUserDoc._doc, "NotepadPlus");
+	}
+
+	NppXml::Element historyNode = NppXml::firstChildElement(nppRoot, "History");
+	if (!historyNode)
+	{
+		historyNode = NppXml::createChildElement(nppRoot, "History");
+	}
+
+	// Remove the old PinnedFile entries
+	for (NppXml::Element childNode = NppXml::firstChildElement(historyNode, "PinnedFile");
+		childNode;
+		childNode = NppXml::firstChildElement(historyNode, "PinnedFile"))
+	{
+		NppXml::deleteChild(historyNode, childNode);
+	}
+
+	// Add the new PinnedFile entries
+	for (const auto& pinnedFile : pinnedFiles)
+	{
+		NppXml::Element pinnedFileNode = NppXml::createChildElement(historyNode, "PinnedFile");
+		NppXml::setAttribute(pinnedFileNode, "filename", wstring2string(pinnedFile));
+	}
 
 	return true;
 }

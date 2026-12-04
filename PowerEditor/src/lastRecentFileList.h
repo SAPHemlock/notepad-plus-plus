@@ -23,6 +23,7 @@
 struct RecentItem {
 	int _id = 0;
 	std::wstring _name;
+	bool _pinned = false;
 	explicit RecentItem(const wchar_t* name) : _name(name) {}
 };
 
@@ -67,6 +68,14 @@ public:
 
 	void setUserMaxNbLRF(int size);
 
+	// Pin/Unpin: pinned items stay at the top of the list and are not
+	// removed when the list is trimmed
+	void togglePin(size_t index);
+	void setPinned(const wchar_t *fn, bool pinned);
+	bool isPinned(const wchar_t *fn) const;
+	int findIndexById(int id) const;
+	std::vector<std::wstring> getPinnedFiles() const;
+
 	void saveLRFL();
 
 	void setLock(bool lock) {
@@ -79,6 +88,10 @@ public:
 
 	bool isSubMenuMode() const {
 		return (_hParentMenu != NULL);
+	}
+
+	HMENU getMenuHandle() const {
+		return _hMenu;
 	}
 
 private:
@@ -97,7 +110,8 @@ private:
 	bool _hasSeparators = false;
 	bool _locked = false;
 
-	int find(const wchar_t *fn);
+	int find(const wchar_t *fn) const;
+	int findLastNonPinned() const;
 	int popFirstAvailableID();
 	void setAvailable(int id);
 };

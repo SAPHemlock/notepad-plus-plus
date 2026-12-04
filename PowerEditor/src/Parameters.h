@@ -1519,6 +1519,11 @@ public:
 
 	bool writeRecentFileHistorySettings(int nbMaxFile = -1);
 	bool writeHistory(const wchar_t *fullpath);
+	bool savePinnedRecentFiles(const std::vector<std::wstring>& pinnedFiles);
+
+	const std::vector<std::wstring>& getPinnedRecentFiles() const {
+		return _pinnedRecentFiles;
+	}
 
 	bool writeProjectPanelsSettings();
 	bool writeColumnEditorSettings();
@@ -1831,6 +1836,7 @@ private:
 
 	// Recent File History
 	std::unique_ptr<std::wstring> _LRFileList[NB_MAX_LRF_FILE] = { nullptr };
+	std::vector<std::wstring> _pinnedRecentFiles;
 	int _nbRecentFile = 0;
 	UINT _nbMaxRecentFile = 10;
 	bool _putRecentFileInSubMenu = false;

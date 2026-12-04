@@ -294,7 +294,8 @@ BufferID Notepad_plus::doOpen(const wstring& fileName, bool isRecursive, bool is
 	{
 		wcscpy_s(longFileName, targetFileName.c_str());
 	}
-    _lastRecentFileList.remove(longFileName);
+    if (!_lastRecentFileList.isPinned(longFileName))
+    	_lastRecentFileList.remove(longFileName);
 
 
 	// "fileName" could be:
