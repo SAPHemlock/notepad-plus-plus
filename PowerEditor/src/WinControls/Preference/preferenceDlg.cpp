@@ -3821,6 +3821,29 @@ intptr_t CALLBACK NewDocumentSubDlg::run_dlgProc(UINT message, WPARAM wParam, LP
 
 			::SendDlgItemMessage(_hSelf, IDC_CHECK_USECONTENTASTABNAME, BM_SETCHECK, ndds._useContentAsTabName, 0);
 
+			// Populate the "Opened files" default encoding combo: first item is "Auto (system)", then all codepages
+			{
+				const auto autoIndex = ::SendDlgItemMessage(_hSelf, IDC_COMBO_OPENEDFILESCP, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Auto (system codepage)"));
+				::SendDlgItemMessage(_hSelf, IDC_COMBO_OPENEDFILESCP, CB_SETITEMDATA, autoIndex, -1);
+
+				int selIndex2 = 0;
+				for (size_t i = 0, encodingArraySize = sizeof(encodings)/sizeof(int); i < encodingArraySize; ++i)
+				{
+					int cmdID = em.getIndexFromEncoding(encodings[i]);
+					if (cmdID != -1)
+					{
+						cmdID += IDM_FORMAT_ENCODE;
+						str.clear();
+						getNameStrFromCmd(cmdID, str);
+						const auto index = static_cast<int>(::SendDlgItemMessage(_hSelf, IDC_COMBO_OPENEDFILESCP, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(str.c_str())));
+						::SendDlgItemMessage(_hSelf, IDC_COMBO_OPENEDFILESCP, CB_SETITEMDATA, index, encodings[i]);
+						if (nppGUI._defaultEncodingForOpenedFiles == encodings[i])
+							selIndex2 = index;
+					}
+				}
+				::SendDlgItemMessage(_hSelf, IDC_COMBO_OPENEDFILESCP, CB_SETCURSEL, selIndex2, 0);
+			}
+
 			return TRUE;
 		}
 
@@ -3947,6 +3970,12 @@ intptr_t CALLBACK NewDocumentSubDlg::run_dlgProc(UINT message, WPARAM wParam, LP
 						{
 							auto index = ::SendDlgItemMessage(_hSelf, IDC_COMBO_OTHERCP, CB_GETCURSEL, 0, 0);
 							ndds._codepage = static_cast<int>(::SendDlgItemMessage(_hSelf, IDC_COMBO_OTHERCP, CB_GETITEMDATA, index, 0));
+							return TRUE;
+						}
+						else if (LOWORD(wParam) == IDC_COMBO_OPENEDFILESCP)
+						{
+							auto index = ::SendDlgItemMessage(_hSelf, IDC_COMBO_OPENEDFILESCP, CB_GETCURSEL, 0, 0);
+							nppGUI._defaultEncodingForOpenedFiles = static_cast<int>(::SendDlgItemMessage(_hSelf, IDC_COMBO_OPENEDFILESCP, CB_GETITEMDATA, index, 0));
 							return TRUE;
 						}
 					}

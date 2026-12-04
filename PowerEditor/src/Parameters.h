@@ -803,12 +803,14 @@ struct NppGUI final
 	urlMode _styleURL = urlUnderLineFg;
 	std::wstring _uriSchemes = L"svn:// cvs:// git:// imap:// irc:// irc6:// ircs:// ldap:// ldaps:// news: telnet:// gopher:// ssh:// sftp:// smb:// skype: snmp:// spotify: steam:// sms: slack:// chrome:// bitcoin:";
 	NewDocDefaultSettings _newDocDefaultSettings;
+	int _defaultEncodingForOpenedFiles = -1; // -1 = auto (system codepage), otherwise the codepage to use for files without BOM/detected encoding
 
 	std::wstring _dateTimeFormat = L"yyyy-MM-dd HH:mm:ss";
 	bool _dateTimeReverseDefaultOrder = false;
 
 	void setTabReplacedBySpace(bool b) { _tabReplacedBySpace = b; }
 	const NewDocDefaultSettings& getNewDocDefaultSettings() const { return _newDocDefaultSettings; }
+	int defaultEncodingForOpenedFiles() const { return _defaultEncodingForOpenedFiles; }
 	std::vector<LangMenuItem> _excludedLangList;
 	bool _isLangMenuCompact = true;
 

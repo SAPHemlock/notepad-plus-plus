@@ -6578,6 +6578,7 @@ void NppParameters::feedGUIParameters(const NppXml::Element& element)
 			_nppGUI._newDocDefaultSettings._openAnsiAsUtf8 = isOpenAnsiAsUTF8;
 			_nppGUI._newDocDefaultSettings._addNewDocumentOnStartup = getBoolAttribute(childNode, "addNewDocumentOnStartup");
 			_nppGUI._newDocDefaultSettings._useContentAsTabName = getBoolAttribute(childNode, "useContentAsTabName");
+			_nppGUI._defaultEncodingForOpenedFiles = NppXml::intAttribute(childNode, "defaultEncodingForOpenedFiles", _nppGUI._defaultEncodingForOpenedFiles);
 		}
 		// <GUIConfig name="langsExcluded" gr0="0" gr1="0" gr2="0" gr3="0" gr4="0" gr5="0" gr6="0" gr7="0" gr8="0" gr9="0" gr10="0" gr11="0" gr12="0"
 		// langMenuCompact="yes" />
@@ -7931,6 +7932,7 @@ void NppParameters::createXmlTreeFromGUIParams()
 		setBoolAttribute(GUIConfigElement, "openAnsiAsUTF8", _nppGUI._newDocDefaultSettings._openAnsiAsUtf8);
 		setBoolAttribute(GUIConfigElement, "addNewDocumentOnStartup", _nppGUI._newDocDefaultSettings._addNewDocumentOnStartup);
 		setBoolAttribute(GUIConfigElement, "useContentAsTabName", _nppGUI._newDocDefaultSettings._useContentAsTabName);
+		NppXml::setAttribute(GUIConfigElement, "defaultEncodingForOpenedFiles", _nppGUI._defaultEncodingForOpenedFiles);
 	}
 
 	// <GUIConfig name="langsExcluded" gr0="0" gr1="0" gr2="0" gr3="0" gr4="0" gr5="0" gr6="0" gr7="0" gr8="0" gr9="0" gr10="0" gr11="0" gr12="0" langMenuCompact="yes" />

@@ -2354,6 +2354,10 @@ bool FileManager::copyFileContentToScintilla(ScintillaEditView* ingestView, FILE
 					fileFormat._encoding = detectCodepage(data, lenFile);
 			}
 
+			// if no BOM and no encoding detected, use the user-defined default encoding for opened files
+			if (!hasBOM && (fileFormat._encoding == -1) && (nppGui._defaultEncodingForOpenedFiles != -1))
+				fileFormat._encoding = nppGui._defaultEncodingForOpenedFiles;
+
 			//
 			// Detect programming language
 			//
